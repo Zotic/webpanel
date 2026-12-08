@@ -620,6 +620,11 @@ def get_tls_handshakes():
         return grouped_handshakes[:30]
     except: return []
 
+@app.route('/barcode')
+def barcode_page():
+    return render_template('barcode.html')
+
+
 # ========================================
 # АНАЛИТИКА САЙТА И БЕЗОПАСНОСТИ
 # ========================================
