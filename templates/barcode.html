@@ -4,11 +4,9 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Генератор штрихкода OZON</title>
-  <!-- Похожие шрифты: Onest (для OZON) и Arimo (для цифр и ii) -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Arimo:wght@700&family=Onest:wght@700;800&display=swap" rel="stylesheet">
-  <!-- Библиотека генерации Code 128 -->
   <script src="https://cdn.jsdelivr.net/npm/jsbarcode@3.11.6/dist/JsBarcode.all.min.js"></script>
   <style>
     * {
@@ -24,7 +22,7 @@
     }
 
     .container {
-      max-width: 860px;
+      max-width: 1020px;
       margin: 0 auto;
     }
 
@@ -49,12 +47,13 @@
     }
 
     .form-card {
-      flex: 1 1 340px;
+      flex: 1 1 320px;
     }
 
     .preview-card {
       flex: 0 0 auto;
-      min-width: 280px;
+      min-width: 260px;
+      max-width: 100%;
       display: none;
       flex-direction: column;
       align-items: center;
@@ -191,7 +190,6 @@
       margin: 0;
     }
 
-    /* === ЭТИКЕТКА (по умолчанию 4 x 3 см) === */
     .label-frame {
       width: 40mm;
       height: 30mm;
@@ -249,7 +247,6 @@
       white-space: nowrap;
     }
 
-    /* === СТИЛИ ДЛЯ ПЕЧАТИ НА A4 === */
     @media print {
       @page {
         size: A4 portrait;
@@ -291,7 +288,6 @@
     <h1 class="no-print">Генератор штрихкода OZON</h1>
 
     <div class="workspace">
-      <!-- Левая колонка: форма -->
       <div class="card form-card no-print">
         <form id="barcode-form">
           <div class="field">
@@ -308,22 +304,23 @@
           <div class="field">
             <label for="size-select">Размер этикетки</label>
             <select id="size-select">
-              <option value="4x3" selected>4 × 3 см (по умолчанию)</option>
-              <option value="5.8x4">5,8 × 4 см</option>
-              <option value="5.8x3">5,8 × 3 см</option>
-              <option value="4.3x2.5">4,3 × 2,5 см</option>
-              <option value="3x2">3 × 2 см</option>
-              <option value="custom">Свой размер (см)</option>
+              <option value="30x20">30 × 20 мм</option>
+              <option value="40x30" selected>40 × 30 мм</option>
+              <option value="43x25">43 × 25 мм</option>
+              <option value="58x30">58 × 30 мм</option>
+              <option value="80x50">80 × 50 мм</option>
+              <option value="150x100">150 × 100 мм</option>
+              <option value="custom">Свой размер (мм)</option>
             </select>
 
             <div id="custom-size-row" class="custom-size-row">
               <div class="custom-size-col">
-                <span>Ширина (см)</span>
-                <input type="number" id="custom-width" value="4" min="2" max="18" step="0.1">
+                <span>Ширина (мм)</span>
+                <input type="number" id="custom-width" value="40" min="20" max="180" step="1">
               </div>
               <div class="custom-size-col">
-                <span>Высота (см)</span>
-                <input type="number" id="custom-height" value="3" min="1.5" max="25" step="0.1">
+                <span>Высота (мм)</span>
+                <input type="number" id="custom-height" value="30" min="15" max="250" step="1">
               </div>
             </div>
           </div>
@@ -331,7 +328,7 @@
           <div class="options">
             <label class="checkbox-row">
               <input type="checkbox" id="format-last4" checked>
-              Отделять последние 4 цифры пробелом (как на фото)
+              Отделять последние 4 цифры пробелом
             </label>
           </div>
 
@@ -341,9 +338,8 @@
         </form>
       </div>
 
-      <!-- Правая колонка: результат + кнопка Печать -->
       <div id="preview-card" class="card preview-card">
-        <p id="preview-title" class="preview-title no-print">Готовая этикетка (4 × 3 см):</p>
+        <p id="preview-title" class="preview-title no-print">Готовая этикетка (40 × 30 мм):</p>
 
         <div id="label-frame" class="label-frame">
           <div id="label-inner" class="label-inner">
@@ -389,7 +385,7 @@
       errorMsg.classList.remove('visible');
     }
 
-    function getSelectedSizeCm() {
+    function getSelectedSizeMm() {
       const val = sizeSelect.value;
       if (val === 'custom') {
         const w = parseFloat(customWidthInput.value);
@@ -400,10 +396,7 @@
       return { w, h };
     }
 
-    function applyLabelSize(wCm, hCm) {
-      const wMm = wCm * 10;
-      const hMm = hCm * 10;
-
+    function applyLabelSize(wMm, hMm) {
       const padY = Math.max(1.0, hMm * 0.057);
       const padX = Math.max(2.0, wMm * 0.0625);
       const titleFont = Math.min(hMm * 0.15, wMm * 0.12);
@@ -424,9 +417,7 @@
       codeText.style.fontSize = codeFont.toFixed(2) + 'mm';
       codeText.style.letterSpacing = codeSpacing.toFixed(2) + 'mm';
 
-      const wLabel = String(wCm).replace('.', ',');
-      const hLabel = String(hCm).replace('.', ',');
-      previewTitle.textContent = `Готовая этикетка (${wLabel} × ${hLabel} см):`;
+      previewTitle.textContent = `Готовая этикетка (${wMm} × ${hMm} мм):`;
     }
 
     function formatDisplayCode(cleanCode) {
@@ -451,9 +442,9 @@
         return;
       }
 
-      const { w, h } = getSelectedSizeCm();
-      if (!w || !h || w < 2 || h < 1.5 || w > 18 || h > 25) {
-        showError('Укажите корректный размер этикетки (ширина 2–18 см, высота 1.5–25 см).');
+      const { w, h } = getSelectedSizeMm();
+      if (!w || !h || w < 20 || h < 15 || w > 180 || h > 250) {
+        showError('Укажите корректный размер этикетки (ширина 20–180 мм, высота 15–250 мм).');
         return;
       }
 
