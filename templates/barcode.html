@@ -65,6 +65,10 @@
       display: flex;
     }
 
+    .field {
+      margin-bottom: 16px;
+    }
+
     label {
       display: block;
       font-size: 14px;
@@ -72,22 +76,49 @@
       margin-bottom: 8px;
     }
 
-    input[type="text"] {
+    input[type="text"],
+    input[type="number"],
+    select {
       width: 100%;
-      padding: 12px 14px;
-      font-size: 16px;
+      padding: 11px 14px;
+      font-size: 15px;
       border: 1px solid #d1d5db;
       border-radius: 8px;
+      background: #ffffff;
+      color: #1f2937;
       outline: none;
       transition: border-color 0.2s;
     }
 
-    input[type="text"]:focus {
+    input[type="text"]:focus,
+    input[type="number"]:focus,
+    select:focus {
       border-color: #005bff;
     }
 
+    .custom-size-row {
+      display: none;
+      gap: 12px;
+      margin-top: 10px;
+    }
+
+    .custom-size-row.visible {
+      display: flex;
+    }
+
+    .custom-size-col {
+      flex: 1;
+    }
+
+    .custom-size-col span {
+      display: block;
+      font-size: 12px;
+      color: #6b7280;
+      margin-bottom: 4px;
+    }
+
     .options {
-      margin-top: 14px;
+      margin-top: 12px;
       display: flex;
       flex-direction: column;
       gap: 8px;
@@ -160,7 +191,7 @@
       margin: 0;
     }
 
-    /* === ЭТИКЕТКА 4 x 3 см (ПО УМОЛЧАНИЮ ГОРИЗОНТАЛЬНАЯ) === */
+    /* === ЭТИКЕТКА (по умолчанию 4 x 3 см) === */
     .label-frame {
       width: 40mm;
       height: 30mm;
@@ -173,27 +204,13 @@
     }
 
     .label-inner {
-      width: 40mm;
-      height: 30mm;
-      position: absolute;
-      top: 50%;
-      left: 50%;
-      transform: translate(-50%, -50%) rotate(0deg);
+      width: 100%;
+      height: 100%;
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: space-between;
       padding: 1.7mm 2.5mm;
-    }
-
-    /* Опциональный вертикальный режим (3 см x 4 см, как в рулоне на фото) */
-    .label-frame.vertical {
-      width: 30mm;
-      height: 40mm;
-    }
-
-    .label-frame.vertical .label-inner {
-      transform: translate(-50%, -50%) rotate(90deg);
     }
 
     .ozon-title {
@@ -277,23 +294,44 @@
       <!-- Левая колонка: форма -->
       <div class="card form-card no-print">
         <form id="barcode-form">
-          <label for="barcode-input">Штрихкод</label>
-          <input
-            type="text"
-            id="barcode-input"
-            placeholder="Например: ii19882744937"
-            autocomplete="off"
-            required
-          >
+          <div class="field">
+            <label for="barcode-input">Штрихкод</label>
+            <input
+              type="text"
+              id="barcode-input"
+              placeholder="Например: ii19882744937"
+              autocomplete="off"
+              required
+            >
+          </div>
+
+          <div class="field">
+            <label for="size-select">Размер этикетки</label>
+            <select id="size-select">
+              <option value="4x3" selected>4 × 3 см (по умолчанию)</option>
+              <option value="5.8x4">5,8 × 4 см</option>
+              <option value="5.8x3">5,8 × 3 см</option>
+              <option value="4.3x2.5">4,3 × 2,5 см</option>
+              <option value="3x2">3 × 2 см</option>
+              <option value="custom">Свой размер (см)</option>
+            </select>
+
+            <div id="custom-size-row" class="custom-size-row">
+              <div class="custom-size-col">
+                <span>Ширина (см)</span>
+                <input type="number" id="custom-width" value="4" min="2" max="18" step="0.1">
+              </div>
+              <div class="custom-size-col">
+                <span>Высота (см)</span>
+                <input type="number" id="custom-height" value="3" min="1.5" max="25" step="0.1">
+              </div>
+            </div>
+          </div>
 
           <div class="options">
             <label class="checkbox-row">
               <input type="checkbox" id="format-last4" checked>
               Отделять последние 4 цифры пробелом (как на фото)
-            </label>
-            <label class="checkbox-row">
-              <input type="checkbox" id="vertical-mode">
-              Повернуть вертикально (3 × 4 см, как на рулоне)
             </label>
           </div>
 
@@ -305,12 +343,12 @@
 
       <!-- Правая колонка: результат + кнопка Печать -->
       <div id="preview-card" class="card preview-card">
-        <p class="preview-title no-print">Готовая этикетка (4 × 3 см):</p>
+        <p id="preview-title" class="preview-title no-print">Готовая этикетка (4 × 3 см):</p>
 
         <div id="label-frame" class="label-frame">
-          <div class="label-inner">
-            <div class="ozon-title">OZON</div>
-            <div class="barcode-wrap">
+          <div id="label-inner" class="label-inner">
+            <div id="ozon-title" class="ozon-title">OZON</div>
+            <div id="barcode-wrap" class="barcode-wrap">
               <svg id="barcode-svg"></svg>
             </div>
             <div id="code-text" class="code-text"></div>
@@ -325,11 +363,18 @@
   <script>
     const form = document.getElementById('barcode-form');
     const input = document.getElementById('barcode-input');
+    const sizeSelect = document.getElementById('size-select');
+    const customSizeRow = document.getElementById('custom-size-row');
+    const customWidthInput = document.getElementById('custom-width');
+    const customHeightInput = document.getElementById('custom-height');
     const formatLast4 = document.getElementById('format-last4');
-    const verticalMode = document.getElementById('vertical-mode');
     const errorMsg = document.getElementById('error-msg');
     const previewCard = document.getElementById('preview-card');
+    const previewTitle = document.getElementById('preview-title');
     const labelFrame = document.getElementById('label-frame');
+    const labelInner = document.getElementById('label-inner');
+    const ozonTitle = document.getElementById('ozon-title');
+    const barcodeWrap = document.getElementById('barcode-wrap');
     const barcodeSvg = document.getElementById('barcode-svg');
     const codeText = document.getElementById('code-text');
     const printBtn = document.getElementById('print-btn');
@@ -342,6 +387,46 @@
     function clearError() {
       errorMsg.textContent = '';
       errorMsg.classList.remove('visible');
+    }
+
+    function getSelectedSizeCm() {
+      const val = sizeSelect.value;
+      if (val === 'custom') {
+        const w = parseFloat(customWidthInput.value);
+        const h = parseFloat(customHeightInput.value);
+        return { w, h };
+      }
+      const [w, h] = val.split('x').map(Number);
+      return { w, h };
+    }
+
+    function applyLabelSize(wCm, hCm) {
+      const wMm = wCm * 10;
+      const hMm = hCm * 10;
+
+      const padY = Math.max(1.0, hMm * 0.057);
+      const padX = Math.max(2.0, wMm * 0.0625);
+      const titleFont = Math.min(hMm * 0.15, wMm * 0.12);
+      const titleSpacing = wMm * 0.01125;
+      const barcodeHeight = hMm * 0.517;
+      const codeFont = Math.min(hMm * 0.115, wMm * 0.086);
+      const codeSpacing = wMm * 0.00875;
+
+      labelFrame.style.width = wMm + 'mm';
+      labelFrame.style.height = hMm + 'mm';
+      labelInner.style.padding = padY.toFixed(2) + 'mm ' + padX.toFixed(2) + 'mm';
+
+      ozonTitle.style.fontSize = titleFont.toFixed(2) + 'mm';
+      ozonTitle.style.letterSpacing = titleSpacing.toFixed(2) + 'mm';
+
+      barcodeWrap.style.height = barcodeHeight.toFixed(2) + 'mm';
+
+      codeText.style.fontSize = codeFont.toFixed(2) + 'mm';
+      codeText.style.letterSpacing = codeSpacing.toFixed(2) + 'mm';
+
+      const wLabel = String(wCm).replace('.', ',');
+      const hLabel = String(hCm).replace('.', ',');
+      previewTitle.textContent = `Готовая этикетка (${wLabel} × ${hLabel} см):`;
     }
 
     function formatDisplayCode(cleanCode) {
@@ -366,12 +451,20 @@
         return;
       }
 
+      const { w, h } = getSelectedSizeCm();
+      if (!w || !h || w < 2 || h < 1.5 || w > 18 || h > 25) {
+        showError('Укажите корректный размер этикетки (ширина 2–18 см, высота 1.5–25 см).');
+        return;
+      }
+
       if (typeof JsBarcode === 'undefined') {
         showError('Не загрузилась библиотека JsBarcode. Проверьте подключение к интернету.');
         return;
       }
 
       try {
+        applyLabelSize(w, h);
+
         JsBarcode('#barcode-svg', cleanCode, {
           format: 'CODE128',
           lineColor: '#000000',
@@ -387,33 +480,41 @@
           rawValue.includes(' ') && !formatLast4.checked ? rawValue : cleanCode
         );
 
-        if (verticalMode.checked) {
-          labelFrame.classList.add('vertical');
-        } else {
-          labelFrame.classList.remove('vertical');
-        }
-
         previewCard.classList.add('visible');
       } catch (e) {
         showError('Не удалось сгенерировать штрихкод: ' + e.message);
       }
     }
 
-    form.addEventListener('submit', function (e) {
-      e.preventDefault();
-      generateBarcode();
-    });
+    sizeSelect.addEventListener('change', function () {
+      if (sizeSelect.value === 'custom') {
+        customSizeRow.classList.add('visible');
+      } else {
+        customSizeRow.classList.remove('visible');
+      }
 
-    verticalMode.addEventListener('change', function () {
       if (previewCard.classList.contains('visible')) {
         generateBarcode();
       }
+    });
+
+    [customWidthInput, customHeightInput].forEach(function (el) {
+      el.addEventListener('input', function () {
+        if (previewCard.classList.contains('visible')) {
+          generateBarcode();
+        }
+      });
     });
 
     formatLast4.addEventListener('change', function () {
       if (previewCard.classList.contains('visible')) {
         generateBarcode();
       }
+    });
+
+    form.addEventListener('submit', function (e) {
+      e.preventDefault();
+      generateBarcode();
     });
 
     printBtn.addEventListener('click', function () {
