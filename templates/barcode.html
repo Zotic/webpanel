@@ -1,0 +1,424 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Генератор штрихкода OZON</title>
+  <!-- Похожие шрифты: Onest (для OZON) и Arimo (для цифр и ii) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Arimo:wght@700&family=Onest:wght@700;800&display=swap" rel="stylesheet">
+  <!-- Библиотека генерации Code 128 -->
+  <script src="https://cdn.jsdelivr.net/npm/jsbarcode@3.11.6/dist/JsBarcode.all.min.js"></script>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      padding: 32px 20px;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+      background: #f4f6f9;
+      color: #1f2937;
+    }
+
+    .container {
+      max-width: 860px;
+      margin: 0 auto;
+    }
+
+    h1 {
+      margin: 0 0 24px;
+      font-size: 24px;
+      font-weight: 700;
+    }
+
+    .workspace {
+      display: flex;
+      gap: 28px;
+      align-items: flex-start;
+      flex-wrap: wrap;
+    }
+
+    .card {
+      background: #ffffff;
+      border-radius: 12px;
+      padding: 24px;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.06);
+    }
+
+    .form-card {
+      flex: 1 1 340px;
+    }
+
+    .preview-card {
+      flex: 0 0 auto;
+      min-width: 280px;
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      gap: 18px;
+    }
+
+    .preview-card.visible {
+      display: flex;
+    }
+
+    label {
+      display: block;
+      font-size: 14px;
+      font-weight: 600;
+      margin-bottom: 8px;
+    }
+
+    input[type="text"] {
+      width: 100%;
+      padding: 12px 14px;
+      font-size: 16px;
+      border: 1px solid #d1d5db;
+      border-radius: 8px;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+
+    input[type="text"]:focus {
+      border-color: #005bff;
+    }
+
+    .options {
+      margin-top: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      font-size: 13px;
+      color: #4b5563;
+    }
+
+    .checkbox-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 400;
+      margin: 0;
+      cursor: pointer;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 12px 20px;
+      font-size: 15px;
+      font-weight: 600;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: background 0.2s, transform 0.05s;
+    }
+
+    .btn:active {
+      transform: translateY(1px);
+    }
+
+    .btn-primary {
+      width: 100%;
+      margin-top: 18px;
+      background: #005bff;
+      color: #ffffff;
+    }
+
+    .btn-primary:hover {
+      background: #004ad6;
+    }
+
+    .btn-print {
+      width: 100%;
+      background: #111827;
+      color: #ffffff;
+    }
+
+    .btn-print:hover {
+      background: #1f2937;
+    }
+
+    .error-msg {
+      margin-top: 10px;
+      font-size: 13px;
+      color: #dc2626;
+      display: none;
+    }
+
+    .error-msg.visible {
+      display: block;
+    }
+
+    .preview-title {
+      font-size: 14px;
+      font-weight: 600;
+      color: #4b5563;
+      margin: 0;
+    }
+
+    /* === ЭТИКЕТКА 4 x 3 см (ПО УМОЛЧАНИЮ ГОРИЗОНТАЛЬНАЯ) === */
+    .label-frame {
+      width: 40mm;
+      height: 30mm;
+      position: relative;
+      background: #ffffff;
+      border: 1px solid #d1d5db;
+      border-radius: 2mm;
+      overflow: hidden;
+      flex-shrink: 0;
+    }
+
+    .label-inner {
+      width: 40mm;
+      height: 30mm;
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%) rotate(0deg);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      padding: 1.7mm 2.5mm;
+    }
+
+    /* Опциональный вертикальный режим (3 см x 4 см, как в рулоне на фото) */
+    .label-frame.vertical {
+      width: 30mm;
+      height: 40mm;
+    }
+
+    .label-frame.vertical .label-inner {
+      transform: translate(-50%, -50%) rotate(90deg);
+    }
+
+    .ozon-title {
+      font-family: "Onest", "Montserrat", Arial, sans-serif;
+      font-size: 4.5mm;
+      font-weight: 800;
+      letter-spacing: 0.45mm;
+      line-height: 1;
+      color: #111111;
+      text-transform: uppercase;
+      user-select: none;
+    }
+
+    .barcode-wrap {
+      width: 100%;
+      height: 15.5mm;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    #barcode-svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .code-text {
+      font-family: "Arimo", "Liberation Sans", Arial, Helvetica, sans-serif;
+      font-size: 3.45mm;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: 0.35mm;
+      line-height: 1;
+      color: #111111;
+      white-space: nowrap;
+    }
+
+    /* === СТИЛИ ДЛЯ ПЕЧАТИ НА A4 === */
+    @media print {
+      @page {
+        size: A4 portrait;
+        margin: 15mm;
+      }
+
+      html, body {
+        margin: 0 !important;
+        padding: 0 !important;
+        background: #ffffff !important;
+      }
+
+      .no-print {
+        display: none !important;
+      }
+
+      .container,
+      .workspace,
+      .preview-card {
+        margin: 0 !important;
+        padding: 0 !important;
+        border: none !important;
+        box-shadow: none !important;
+        background: transparent !important;
+        display: block !important;
+      }
+
+      .label-frame {
+        border: 0.2mm dashed #999999 !important;
+        border-radius: 0 !important;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1 class="no-print">Генератор штрихкода OZON</h1>
+
+    <div class="workspace">
+      <!-- Левая колонка: форма -->
+      <div class="card form-card no-print">
+        <form id="barcode-form">
+          <label for="barcode-input">Штрихкод</label>
+          <input
+            type="text"
+            id="barcode-input"
+            placeholder="Например: ii19882744937"
+            autocomplete="off"
+            required
+          >
+
+          <div class="options">
+            <label class="checkbox-row">
+              <input type="checkbox" id="format-last4" checked>
+              Отделять последние 4 цифры пробелом (как на фото)
+            </label>
+            <label class="checkbox-row">
+              <input type="checkbox" id="vertical-mode">
+              Повернуть вертикально (3 × 4 см, как на рулоне)
+            </label>
+          </div>
+
+          <div id="error-msg" class="error-msg"></div>
+
+          <button type="submit" class="btn btn-primary">Сгенерировать</button>
+        </form>
+      </div>
+
+      <!-- Правая колонка: результат + кнопка Печать -->
+      <div id="preview-card" class="card preview-card">
+        <p class="preview-title no-print">Готовая этикетка (4 × 3 см):</p>
+
+        <div id="label-frame" class="label-frame">
+          <div class="label-inner">
+            <div class="ozon-title">OZON</div>
+            <div class="barcode-wrap">
+              <svg id="barcode-svg"></svg>
+            </div>
+            <div id="code-text" class="code-text"></div>
+          </div>
+        </div>
+
+        <button type="button" id="print-btn" class="btn btn-print no-print">Печать</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const form = document.getElementById('barcode-form');
+    const input = document.getElementById('barcode-input');
+    const formatLast4 = document.getElementById('format-last4');
+    const verticalMode = document.getElementById('vertical-mode');
+    const errorMsg = document.getElementById('error-msg');
+    const previewCard = document.getElementById('preview-card');
+    const labelFrame = document.getElementById('label-frame');
+    const barcodeSvg = document.getElementById('barcode-svg');
+    const codeText = document.getElementById('code-text');
+    const printBtn = document.getElementById('print-btn');
+
+    function showError(text) {
+      errorMsg.textContent = text;
+      errorMsg.classList.add('visible');
+    }
+
+    function clearError() {
+      errorMsg.textContent = '';
+      errorMsg.classList.remove('visible');
+    }
+
+    function formatDisplayCode(cleanCode) {
+      if (formatLast4.checked && cleanCode.length > 6) {
+        return cleanCode.slice(0, -4) + ' ' + cleanCode.slice(-4);
+      }
+      return cleanCode;
+    }
+
+    function generateBarcode() {
+      clearError();
+      const rawValue = input.value.trim();
+      const cleanCode = rawValue.replace(/\s+/g, '');
+
+      if (!cleanCode) {
+        showError('Введите значение штрихкода.');
+        return;
+      }
+
+      if (/[^\x20-\x7E]/.test(cleanCode)) {
+        showError('Обнаружены недопустимые символы (возможно, русские буквы). Переключите раскладку на английскую.');
+        return;
+      }
+
+      if (typeof JsBarcode === 'undefined') {
+        showError('Не загрузилась библиотека JsBarcode. Проверьте подключение к интернету.');
+        return;
+      }
+
+      try {
+        JsBarcode('#barcode-svg', cleanCode, {
+          format: 'CODE128',
+          lineColor: '#000000',
+          background: 'transparent',
+          width: 2,
+          height: 60,
+          displayValue: false,
+          margin: 0
+        });
+
+        barcodeSvg.setAttribute('preserveAspectRatio', 'none');
+        codeText.textContent = formatDisplayCode(
+          rawValue.includes(' ') && !formatLast4.checked ? rawValue : cleanCode
+        );
+
+        if (verticalMode.checked) {
+          labelFrame.classList.add('vertical');
+        } else {
+          labelFrame.classList.remove('vertical');
+        }
+
+        previewCard.classList.add('visible');
+      } catch (e) {
+        showError('Не удалось сгенерировать штрихкод: ' + e.message);
+      }
+    }
+
+    form.addEventListener('submit', function (e) {
+      e.preventDefault();
+      generateBarcode();
+    });
+
+    verticalMode.addEventListener('change', function () {
+      if (previewCard.classList.contains('visible')) {
+        generateBarcode();
+      }
+    });
+
+    formatLast4.addEventListener('change', function () {
+      if (previewCard.classList.contains('visible')) {
+        generateBarcode();
+      }
+    });
+
+    printBtn.addEventListener('click', function () {
+      window.print();
+    });
+  </script>
+</body>
+</html>
