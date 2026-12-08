@@ -6,7 +6,7 @@
   <title>Генератор штрихкода OZON</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Arimo:wght@700&family=Onest:wght@700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Arimo:wght@700&family=Montserrat:wght@700;800&display=swap" rel="stylesheet">
   <script src="https://cdn.jsdelivr.net/npm/jsbarcode@3.11.6/dist/JsBarcode.all.min.js"></script>
   <style>
     * {
@@ -208,12 +208,12 @@
       flex-direction: column;
       align-items: center;
       justify-content: space-between;
-      padding: 1.7mm 2.5mm;
+      padding: 1.6mm 2.5mm;
     }
 
     .ozon-title {
-      font-family: "Onest", "Montserrat", Arial, sans-serif;
-      font-size: 4.5mm;
+      font-family: "Montserrat", Arial, sans-serif;
+      font-size: 4.2mm;
       font-weight: 800;
       letter-spacing: 0.45mm;
       line-height: 1;
@@ -224,7 +224,7 @@
 
     .barcode-wrap {
       width: 100%;
-      height: 15.5mm;
+      height: 14.5mm;
       display: flex;
       align-items: center;
       justify-content: center;
@@ -238,13 +238,25 @@
 
     .code-text {
       font-family: "Arimo", "Liberation Sans", Arial, Helvetica, sans-serif;
-      font-size: 3.45mm;
+      font-size: 3.4mm;
       font-weight: 700;
       font-variant-numeric: tabular-nums;
-      letter-spacing: 0.35mm;
+      letter-spacing: 0.2mm;
       line-height: 1;
       color: #111111;
       white-space: nowrap;
+      text-align: center;
+    }
+
+    .code-prefix,
+    .code-suffix {
+      font-weight: 700;
+      vertical-align: baseline;
+    }
+
+    .code-suffix {
+      font-size: 1.28em;
+      margin-left: 0.06em;
     }
 
     @media print {
@@ -397,13 +409,13 @@
     }
 
     function applyLabelSize(wMm, hMm) {
-      const padY = Math.max(1.0, hMm * 0.057);
+      const padY = Math.max(1.0, hMm * 0.053);
       const padX = Math.max(2.0, wMm * 0.0625);
-      const titleFont = Math.min(hMm * 0.15, wMm * 0.12);
+      const titleFont = Math.min(hMm * 0.14, wMm * 0.11);
       const titleSpacing = wMm * 0.01125;
-      const barcodeHeight = hMm * 0.517;
-      const codeFont = Math.min(hMm * 0.115, wMm * 0.086);
-      const codeSpacing = wMm * 0.00875;
+      const barcodeHeight = hMm * 0.483;
+      const codeFont = Math.min(hMm * 0.115, wMm * 0.085);
+      const codeSpacing = wMm * 0.005;
 
       labelFrame.style.width = wMm + 'mm';
       labelFrame.style.height = hMm + 'mm';
@@ -420,11 +432,27 @@
       previewTitle.textContent = `Готовая этикетка (${wMm} × ${hMm} мм):`;
     }
 
-    function formatDisplayCode(cleanCode) {
+    function renderDisplayCode(rawValue, cleanCode) {
+      codeText.textContent = '';
+
       if (formatLast4.checked && cleanCode.length > 6) {
-        return cleanCode.slice(0, -4) + ' ' + cleanCode.slice(-4);
+        const prefixSpan = document.createElement('span');
+        prefixSpan.className = 'code-prefix';
+        prefixSpan.textContent = cleanCode.slice(0, -4);
+
+        const suffixSpan = document.createElement('span');
+        suffixSpan.className = 'code-suffix';
+        suffixSpan.textContent = cleanCode.slice(-4);
+
+        codeText.appendChild(prefixSpan);
+        codeText.appendChild(document.createTextNode(' '));
+        codeText.appendChild(suffixSpan);
+      } else {
+        const fullSpan = document.createElement('span');
+        fullSpan.className = 'code-prefix';
+        fullSpan.textContent = rawValue.includes(' ') && !formatLast4.checked ? rawValue : cleanCode;
+        codeText.appendChild(fullSpan);
       }
-      return cleanCode;
     }
 
     function generateBarcode() {
@@ -467,9 +495,7 @@
         });
 
         barcodeSvg.setAttribute('preserveAspectRatio', 'none');
-        codeText.textContent = formatDisplayCode(
-          rawValue.includes(' ') && !formatLast4.checked ? rawValue : cleanCode
-        );
+        renderDisplayCode(rawValue, cleanCode);
 
         previewCard.classList.add('visible');
       } catch (e) {
